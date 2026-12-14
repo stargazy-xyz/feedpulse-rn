@@ -1,5 +1,9 @@
 # Changelog
 
+## 未リリース
+
+- `feedpulse-react-native.podspec` の `Feedpulse` 依存の下限を `0.1.1` から `0.3.0` に変更。
+
 ## 0.3.0
 
 - 送信に `context.app`（`version` / `build` / `environment` / `sdk`）を載せる。iOS / Android のネイティブモジュールがアプリのバージョン・ビルドを読み、`configure` の `appVersion` / `appBuild` / `environment` で上書き・指定できる。`sdk` は常に `react-native`。

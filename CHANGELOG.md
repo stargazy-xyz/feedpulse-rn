@@ -1,5 +1,9 @@
 # Changelog
 
+## 未リリース
+
+- `sanitizeTarget`（`submit` の `target` を含む）が、128 文字を超える `id` を持つ target を丸ごと捨てず、`id` だけを省いて `path` などを残すように修正（Web ウィジェットと同じ挙動）。
+
 ## 0.3.0
 
 - 送信に `context.app`（`version` / `build` / `environment` / `sdk`）を載せる。iOS / Android のネイティブモジュールがアプリのバージョン・ビルドを読み、`configure` の `appVersion` / `appBuild` / `environment` で上書き・指定できる。`sdk` は常に `react-native`。

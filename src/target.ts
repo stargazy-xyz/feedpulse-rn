@@ -1,6 +1,6 @@
 /**
  * `context.auto.target` の型とサニタイズ。
- * スキーマの正本は lv-kit/feedpulse-web (packages/shared/src/context.ts)。
+ * スキーマの正本は stargazy-xyz/feedpulse-web (packages/shared/src/context.ts)。
  * 上限値は web の packages/shared/src/context.ts (MAX_TARGET_ID 等) と一致させる。
  * サーバーは超過時に target ごと捨てるので、SDK 側で事前に整える。
  */

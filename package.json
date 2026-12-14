@@ -57,7 +57,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lv-kit/feedpulse-rn.git"
+    "url": "git+https://github.com/stargazy-xyz/feedpulse-rn.git"
   },
   "license": "MIT"
 }

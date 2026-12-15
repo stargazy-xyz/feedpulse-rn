@@ -2,6 +2,7 @@
 
 ## 未リリース
 
+- `feedpulse-react-native.podspec` の `Feedpulse` 依存の下限を `0.1.1` から `0.3.0` に変更。
 - `sanitizeTarget`（`submit` の `target` を含む）が、128 文字を超える `id` を持つ target を丸ごと捨てず、`id` だけを省いて `path` などを残すように修正（Web ウィジェットと同じ挙動）。
 
 ## 0.3.0

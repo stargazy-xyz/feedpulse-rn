@@ -83,6 +83,16 @@ describe('sanitizeTarget (web の context.ts と同一規則)', () => {
     expect(sanitizeTarget({ id: 123 })).toBeNull();
     expect(sanitizeTarget('x')).toBeNull();
   });
+  test('id 超過は id だけ送らず、path があれば他の項目は残す', () => {
+    const rect = { x: 1, y: 2, w: 3, h: 4 };
+    const t = sanitizeTarget({ id: 'x'.repeat(129), path: 'View/Text', screen: 'Checkout', label: 'Buy', rect });
+    expect(t).toEqual({ platform: 'react-native', path: 'View/Text', screen: 'Checkout', label: 'Buy', rect });
+    expect(t).not.toHaveProperty('id');
+  });
+  test('id の型違い・path 超過は target ごと null', () => {
+    expect(sanitizeTarget({ id: 123, path: 'View/Text' })).toBeNull();
+    expect(sanitizeTarget({ id: 'a', path: 'x'.repeat(513) })).toBeNull();
+  });
   test('screen: http/https 以外の scheme 付きは screen だけ捨てて target は残す', () => {
     expect(sanitizeTarget({ id: 'a', screen: 'Settings:Profile' })).toEqual({ platform: 'react-native', id: 'a' });
     expect(sanitizeTarget({ id: 'a', screen: 'myapp://home' })?.screen).toBeUndefined();

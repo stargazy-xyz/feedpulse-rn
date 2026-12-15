@@ -79,17 +79,19 @@ function rect(v: unknown): TargetRect | undefined {
 /**
  * ネイティブから返った値をサーバーの target の形に整える。
  * `platform` は常に 'react-native' で上書きする。
- * id と path のどちらも無ければ null（サーバーも捨てる）。
+ * 上限を超える id は省いて残りを返す。id と path のどちらも無ければ null。
  */
 export function sanitizeTarget(raw: unknown): FeedpulseTarget | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const target: FeedpulseTarget = { platform: 'react-native' };
   const screen = str(r.screen, TARGET_LIMITS.screen);
-  const id = str(r.id, TARGET_LIMITS.id);
+  // 上限超過の id は id だけを送らない（切り詰めると別の ID と衝突しうる）。
+  const fullId = str(r.id, Number.POSITIVE_INFINITY);
+  const id = fullId && fullId.length > TARGET_LIMITS.id ? undefined : fullId;
   const path = str(r.path, TARGET_LIMITS.path);
   const label = str(r.label, TARGET_LIMITS.label, true);
-  // id / path が上限超過・型違いならサーバーが target ごと捨てるので null。screen は上限超過・型違い・http/https 以外の scheme 付きなら欠落扱いで続行。
+  // id の型違い、path の上限超過・型違いはサーバーが target ごと捨てるので null。screen は上限超過・型違い・http/https 以外の scheme 付きなら欠落扱いで続行。
   if (id === null || path === null) return null;
   if (!id && !path) return null;
   if (screen && !screenSchemeForbidden(screen)) target.screen = screen;

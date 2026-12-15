@@ -4,7 +4,7 @@ import { FeedpulseClient, FeedpulseClientOptions } from '../client';
 import { MemoryConfigStore } from '../store';
 import { CHALLENGE, CONFIG_BODY, FakeAttestor, FakeServer, FORM_ID, Fixture, fixtures, fx, json, NOW_MS, res, SESSION } from './helpers';
 
-/** 契約 fixture（正本: lv-kit/feedpulse-web packages/shared/src/native/fixtures）を読んで、サーバーのモックとして使う。 */
+/** 契約 fixture（正本: stargazy-xyz/feedpulse-web packages/shared/src/native/fixtures）を読んで、サーバーのモックとして使う。 */
 
 const PK = 'pk_example';
 const APP_ID = 'com.example.app';

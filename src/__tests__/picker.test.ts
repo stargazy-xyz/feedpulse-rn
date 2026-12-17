@@ -139,3 +139,14 @@ test('ネイティブが切った URL 形の options.screen は切る前の値�
   pick.mockResolvedValue({ id: 'a', screen: 'https://web.example/page' });
   expect((await pickTarget({ screen: url }))?.screen).toBe('https://web.example/page');
 });
+
+test('ネイティブが空白・制御文字を整えてから切った URL 形の options.screen も切る前の値に戻す', async () => {
+  const url = `https://example.com/a  b\tc\u0085d/${'e'.repeat(600)}`;
+  for (const normalized of [
+    url.replace(/[\s\u0085]+/g, ' '), // Android: 空白類を 1 つに畳む
+    url.replace(/[\t\u0085]/g, ''), // iOS: 制御文字を除く
+  ]) {
+    pick.mockResolvedValue({ id: 'a', screen: normalized.slice(0, 512) });
+    expect((await pickTarget({ screen: url }))?.screen).toBe(url.replace(/\t/g, ''));
+  }
+});

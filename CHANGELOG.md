@@ -1,11 +1,12 @@
 # Changelog
 
-## 未リリース
+## 0.4.0
 
-- URL 形（`http(s)://`・`/` 始まり）の `target.screen` を 2048 まで切らずに送るように修正（サーバーのマスク後に 512 に切られる）。ネイティブ SDK が切った `pickTarget` の `screen` オプションは、空白や制御文字を整えた後に切られた場合も含め、切る前の値に戻す。
+- URL 形（`http(s)://`・`/` 始まり）の `target.screen` を 512 超で省かず、2048 まで切らずに送るように修正（サーバーのマスク後に 512 に切られる）。2048 を超えるときは `screen` だけを省く。ネイティブ SDK が切った `pickTarget` の `screen` オプションは、空白や制御文字を整えた後に切られた場合も含め、切る前の値に戻す。
 - `feedpulse-react-native.podspec` の `Feedpulse` 依存の下限を `0.1.1` から `0.3.0` に変更。
-- Android の依存を更新。`com.feedpulse:feedpulse-picker` を `0.1.1` から `0.4.0`、`com.google.android.play:integrity` を `1.5.0` から `1.6.0` に変更し、`compileSdkVersion` を 34 から 36 に変更。
+- Android の依存を更新。`com.feedpulse:feedpulse-picker` を `0.1.1` から `0.4.0`、`com.google.android.play:integrity` を `1.5.0` から `1.6.0` に変更し、`compileSdkVersion` を 34 から 36 に変更。利用アプリも Kotlin 2.5.0 が必要（README の導入手順を参照）。
 - `sanitizeTarget`（`submit` の `target` を含む）が、128 文字を超える `id` を持つ target を丸ごと捨てず、`id` だけを省いて `path` などを残すように修正（Web ウィジェットと同じ挙動）。
+- リポジトリの移管に合わせ、`package.json` の `repository` と podspec の `homepage` / `source` を `stargazy-xyz/feedpulse-rn` に変更。
 
 ## 0.3.0
 

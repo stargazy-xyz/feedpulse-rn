@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { getNativePicker } from './NativeFeedpulsePicker';
-import { FeedpulseTarget, LABEL_PREFERRED_LENGTH, sanitizeTarget } from './target';
+import { FeedpulseTarget, isUrlScreen, LABEL_PREFERRED_LENGTH, sanitizeTarget } from './target';
 
 export type PickErrorCode = 'unavailable' | 'already_picking' | 'invalid_target' | 'native_error';
 
@@ -37,10 +37,11 @@ export async function pickTarget(options: PickTargetOptions = {}): Promise<Feedp
     if (raw == null) return null;
     const target = sanitizeTarget(raw);
     if (!target) throw new FeedpulsePickError('invalid_target', 'Native picker returned an unusable target');
-    if (!target.screen) {
-      const screen = sanitizeTarget({ id: 'x', screen: options.screen })?.screen;
-      if (screen) target.screen = screen;
-    }
+    const screen = sanitizeTarget({ id: 'x', screen: options.screen })?.screen;
+    // 依存するネイティブ SDK は URL 形の screen を 512 で切ることがあり、server のマスクが当たらなくなる。
+    // 切られた値（options.screen の前方部分）は、切る前の値に戻す。
+    const truncated = screen && isUrlScreen(screen) && target.screen && screen.startsWith(target.screen);
+    if (screen && (!target.screen || truncated)) target.screen = screen;
     return target;
   } catch (e) {
     if (e instanceof FeedpulsePickError) throw e;

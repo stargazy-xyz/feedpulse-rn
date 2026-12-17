@@ -100,6 +100,13 @@ describe('sanitizeTarget (web の context.ts と同一規則)', () => {
     expect(sanitizeTarget({ id: 'a', screen: 'Settings' })?.screen).toBe('Settings');
     expect(sanitizeTarget({ id: 'a', screen: 'x'.repeat(513) })?.screen).toBeUndefined();
   });
+  test('URL 形の screen は切らず、2048 を超えると省く', () => {
+    for (const prefix of ['/', 'https://example.com/', 'HTTP://example.com/']) {
+      const exact = prefix + 'a'.repeat(2048 - prefix.length);
+      expect(sanitizeTarget({ id: 'a', screen: exact })?.screen).toBe(exact);
+      expect(sanitizeTarget({ id: 'a', screen: `${exact}a` })).toEqual({ platform: 'react-native', id: 'a' });
+    }
+  });
   test('platform は react-native に上書き', () => {
     expect(sanitizeTarget({ platform: 'ios', id: 'a' })?.platform).toBe('react-native');
   });
@@ -118,4 +125,12 @@ test('options.screen もサニタイズする（制御文字除去・trim・512 
   expect((await pickTarget({ screen: 'Settings:Profile' }))?.screen).toBeUndefined();
   expect((await pickTarget({ screen: 'x'.repeat(513) }))?.screen).toBeUndefined();
   expect((await pickTarget({ screen: 'https://x.test/a' }))?.screen).toBe('https://x.test/a');
+});
+
+test('ネイティブが切った URL 形の options.screen は切る前の値に戻す', async () => {
+  const url = `https://example.com/${'a'.repeat(600)}`;
+  pick.mockResolvedValue({ id: 'a', screen: url.slice(0, 512) });
+  expect((await pickTarget({ screen: url }))?.screen).toBe(url);
+  pick.mockResolvedValue({ id: 'a', screen: 'https://web.example/page' });
+  expect((await pickTarget({ screen: url }))?.screen).toBe('https://web.example/page');
 });

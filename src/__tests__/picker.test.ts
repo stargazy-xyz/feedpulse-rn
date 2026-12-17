@@ -131,6 +131,11 @@ test('ネイティブが切った URL 形の options.screen は切る前の値�
   const url = `https://example.com/${'a'.repeat(600)}`;
   pick.mockResolvedValue({ id: 'a', screen: url.slice(0, 512) });
   expect((await pickTarget({ screen: url }))?.screen).toBe(url);
+  const tooLong = `https://example.com/${'a'.repeat(2048)}`;
+  pick.mockResolvedValue({ id: 'a', screen: tooLong.slice(0, 512) });
+  expect((await pickTarget({ screen: tooLong }))?.screen).toBeUndefined();
+  pick.mockResolvedValue({ id: 'a', screen: 'https://example.com/' });
+  expect((await pickTarget({ screen: url }))?.screen).toBe('https://example.com/');
   pick.mockResolvedValue({ id: 'a', screen: 'https://web.example/page' });
   expect((await pickTarget({ screen: url }))?.screen).toBe('https://web.example/page');
 });

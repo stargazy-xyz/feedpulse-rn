@@ -69,8 +69,10 @@ const SERVER_CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 const URL_SHAPE = /^(\/|https?:\/\/)/i;
 
 /** server の sanitizeTargetScreen が URL 形と判定する値（server と同じく整形して判定する）。 */
-export function isUrlScreen(s: string): boolean {
-  return URL_SHAPE.test(s.replace(SERVER_CONTROL_CHARS, '').trim());
+export function urlScreen(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const s = v.replace(SERVER_CONTROL_CHARS, '').trim();
+  return URL_SHAPE.test(s) ? s : undefined;
 }
 
 /**
@@ -78,10 +80,8 @@ export function isUrlScreen(s: string): boolean {
  * それ以外は screen 超過と http / https 以外の scheme 付きを省く。
  */
 function screenValue(v: unknown): string | undefined {
-  if (typeof v === 'string' && isUrlScreen(v)) {
-    const s = v.replace(SERVER_CONTROL_CHARS, '').trim();
-    return s.length <= TARGET_LIMITS.urlScreen ? s : undefined;
-  }
+  const url = urlScreen(v);
+  if (url !== undefined) return url.length <= TARGET_LIMITS.urlScreen ? url : undefined;
   const s = str(v, TARGET_LIMITS.screen);
   return s && !screenSchemeForbidden(s) ? s : undefined;
 }

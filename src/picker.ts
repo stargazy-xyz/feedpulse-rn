@@ -41,7 +41,7 @@ export async function pickTarget(options: PickTargetOptions = {}): Promise<Feedp
     if (!target) throw new FeedpulsePickError('invalid_target', 'Native picker returned an unusable target');
     const screen = sanitizeTarget({ id: 'x', screen: options.screen })?.screen;
     // 依存するネイティブ SDK は URL 形の screen を 512 で切ることがあり、server のマスクが当たらなくなる。
-    // 切られた値（options.screen の前方部分で、長さが 512 付近）は使わず、切る前の値にする（上限超過なら省く）。
+    // 切られた可能性がある値（options.screen の前方部分で、長さが 512 付近）は使わず、元の値にする（上限超過なら省く）。
     // ネイティブは切る前に空白を畳み制御文字を除くことがあるので、前方部分の比較は空白と制御文字を無視する。
     // 書記素やサロゲートペアを割らずに切ると 512 より少し短くなるので、余裕を持たせる。
     const requested = urlScreen(options.screen);

@@ -27,6 +27,8 @@ export interface FeedpulseTarget {
 
 export const TARGET_LIMITS = {
   screen: 512,
+  /** URL 形（http(s):// か / 始まり）の screen。server がマスク後に screen の長さへ切る。 */
+  urlScreen: 2048,
   id: 128,
   path: 512,
   label: 200,
@@ -63,6 +65,27 @@ function screenSchemeForbidden(s: string): boolean {
   return scheme !== 'http' && scheme !== 'https';
 }
 
+const SERVER_CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
+const URL_SHAPE = /^(\/|https?:\/\/)/i;
+
+/** server の sanitizeTargetScreen が URL 形と判定する値（server と同じく整形して判定する）。 */
+export function urlScreen(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const s = v.replace(SERVER_CONTROL_CHARS, '').trim();
+  return URL_SHAPE.test(s) ? s : undefined;
+}
+
+/**
+ * URL 形は server がセグメント数の一致でマスクしてから切るので切らずに返し、urlScreen 超過は省く。
+ * それ以外は screen 超過と http / https 以外の scheme 付きを省く。
+ */
+function screenValue(v: unknown): string | undefined {
+  const url = urlScreen(v);
+  if (url !== undefined) return url.length <= TARGET_LIMITS.urlScreen ? url : undefined;
+  const s = str(v, TARGET_LIMITS.screen);
+  return s && !screenSchemeForbidden(s) ? s : undefined;
+}
+
 function rect(v: unknown): TargetRect | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Record<string, unknown>;
@@ -85,16 +108,16 @@ export function sanitizeTarget(raw: unknown): FeedpulseTarget | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const target: FeedpulseTarget = { platform: 'react-native' };
-  const screen = str(r.screen, TARGET_LIMITS.screen);
+  const screen = screenValue(r.screen);
   // 上限超過の id は id だけを送らない（切り詰めると別の ID と衝突しうる）。
   const fullId = str(r.id, Number.POSITIVE_INFINITY);
   const id = fullId && fullId.length > TARGET_LIMITS.id ? undefined : fullId;
   const path = str(r.path, TARGET_LIMITS.path);
   const label = str(r.label, TARGET_LIMITS.label, true);
-  // id の型違い、path の上限超過・型違いはサーバーが target ごと捨てるので null。screen は上限超過・型違い・http/https 以外の scheme 付きなら欠落扱いで続行。
+  // id の型違い、path の上限超過・型違いはサーバーが target ごと捨てるので null。screen は上限超過・型違い・http/https 以外の scheme 付きなら欠落扱いで続行（screenValue）。
   if (id === null || path === null) return null;
   if (!id && !path) return null;
-  if (screen && !screenSchemeForbidden(screen)) target.screen = screen;
+  if (screen) target.screen = screen;
   if (id) target.id = id;
   if (path) target.path = path;
   const rc = rect(r.rect);

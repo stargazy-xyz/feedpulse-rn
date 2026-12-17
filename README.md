@@ -185,7 +185,7 @@ maven {
 - `feedpulse-picker` 0.4.0 は Kotlin 2.5.0 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0 を指定する（導入手順の「3. Android」）。
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
-- 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512）。サーバーは id・path 超過で target ごと捨てる。SDK は 128 文字を超える id を切り詰めずに省き、残りの項目を送る（path も無ければ target を送らない）。path の超過は target ごと送らない。screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。
+- 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512 / URL 形の screen 2048）。サーバーは id・path 超過で target ごと捨てる。SDK は 128 文字を超える id を切り詰めずに省き、残りの項目を送る（path も無ければ target を送らない）。path の超過は target ごと送らない。URL 形（`http://`・`https://`・`/` 始まり）の screen は、サーバーがマスクしてから 512 に切るため SDK では切らず、2048 を超えるときだけ省く。それ以外の screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。
 
 ## 検証範囲
 

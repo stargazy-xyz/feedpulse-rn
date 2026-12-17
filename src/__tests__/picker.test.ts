@@ -150,3 +150,9 @@ test('ネイティブが空白・制御文字を整えてから切った URL 形
     expect((await pickTarget({ screen: url }))?.screen).toBe(url.replace(/\t/g, ''));
   }
 });
+
+test('options.screen の前方部分ではない長い URL はネイティブの値を残す', async () => {
+  const native = `https://web.example/${'w'.repeat(600)}`.slice(0, 512);
+  pick.mockResolvedValue({ id: 'a', screen: native });
+  expect((await pickTarget({ screen: `https://example.com/${'e'.repeat(600)}` }))?.screen).toBe(native);
+});

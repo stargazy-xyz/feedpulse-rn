@@ -212,6 +212,28 @@ describe('submit の再送', () => {
     expect(client.lastError?.code).toBe('network');
   });
 
+  test('429 で本文が JSON でなくても rate_limited として再送する', async () => {
+    let n = 0;
+    const { client, server, sleeps } = setup({
+      'POST /v1/submit': () =>
+        ++n === 1
+          ? { status: 429, headers: { 'retry-after': '2' }, body: '<html>Too Many Requests</html>' }
+          : res(fx('submit-ok').response),
+    });
+    await client.submit({ formId: FORM_ID, fields });
+    expect(server.count('POST /v1/submit')).toBe(2);
+    expect(sleeps).toEqual([2000]);
+  });
+
+  test('429 で quota_exceeded は再送しない', async () => {
+    const { client, server, sleeps } = setup({
+      'POST /v1/submit': () => json(429, { error: 'quota_exceeded' }),
+    });
+    await expect(client.submit({ formId: FORM_ID, fields })).rejects.toMatchObject({ code: 'quota_exceeded' });
+    expect(server.count('POST /v1/submit')).toBe(1);
+    expect(sleeps).toEqual([]);
+  });
+
   test('429 の Retry-After は maxDelay で頭打ち', async () => {
     let n = 0;
     const { client, sleeps } = setup({

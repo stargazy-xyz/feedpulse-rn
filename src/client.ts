@@ -1,5 +1,5 @@
 import { AppAttestor, AppEnvironment, NativeAppAttestor } from './attestor';
-import { contractErrorCode, FeedpulseError, fieldErrorCode, FieldErrorCode } from './errors';
+import { contractErrorCode, FeedpulseError, FeedpulseErrorCode, fieldErrorCode, FieldErrorCode } from './errors';
 import { FeedpulseConfig, FeedpulseForm, FieldValues, formToJson, parseForm, SubmitReceipt } from './models';
 import { ConfigStore, NativeConfigStore } from './store';
 import { FeedpulseTarget, sanitizeTarget } from './target';
@@ -463,7 +463,12 @@ export class FeedpulseClient {
     } catch {
       // JSON でない応答
     }
-    const code = contractErrorCode(json?.error) ?? (res.status >= 500 ? 'internal' : 'unexpected_response');
+    let code: FeedpulseErrorCode =
+      contractErrorCode(json?.error) ?? (res.status >= 500 ? 'internal' : 'unexpected_response');
+    if (res.status === 429) {
+      const contract = contractErrorCode(json?.error);
+      code = contract === 'quota_exceeded' ? 'quota_exceeded' : 'rate_limited';
+    }
     const fieldErrors: Record<string, FieldErrorCode> = {};
     if (isRecord(json?.fields)) {
       for (const [k, v] of Object.entries(json.fields)) {

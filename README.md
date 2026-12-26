@@ -25,8 +25,10 @@ npm install @stargazy/feedpulse-rn
 `ios/Podfile` に、ネイティブ SDK（`Feedpulse`）を Git のタグで指定して追加する（CocoaPods のトランクには未公開）。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.1'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.4.0'
 ```
+
+`Feedpulse` 0.4.0 は Swift 6.0 でビルドされている。利用アプリの Pod ビルドが Swift 6 に対応していることを確認する（本パッケージ `feedpulse-react-native` 自体は Swift 5.0）。
 
 ```bash
 cd ios && pod install
@@ -34,7 +36,7 @@ cd ios && pod install
 
 ### 3. Android
 
-ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.4.0`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
+ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.5.0`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
 
 ```properties
 gpr.user=<GitHub のユーザー名>
@@ -53,7 +55,7 @@ maven {
 }
 ```
 
-`feedpulse-picker` 0.4.0 は Kotlin 2.5.0 でビルドされているため、利用アプリも Kotlin 2.5.0 を使う。React Native 0.88 の既定は Kotlin 2.2.0 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する。
+`feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 でビルドされているため、利用アプリも Kotlin 2.5.0 を使い、compileSdk は 37 以上を推奨する。React Native 0.88 の既定は Kotlin 2.2.0 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する。
 
 ```groovy
 buildscript {
@@ -169,9 +171,9 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 - iOS: `Feedpulse`（CocoaPods, stargazy-xyz/feedpulse-ios）に依存する。トランクには未公開なので、利用アプリの `ios/Podfile` に次を追加する。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.1'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.4.0'
 ```
-- Android: `com.feedpulse:feedpulse-picker:0.4.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
+- Android: `com.feedpulse:feedpulse-picker:0.5.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
 
 ```groovy
 maven {
@@ -182,7 +184,9 @@ maven {
     }
 }
 ```
-- `feedpulse-picker` 0.4.0 は Kotlin 2.5.0 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0 を指定する（導入手順の「3. Android」）。
+- `Feedpulse` 0.4.0 は Swift 6.0 でビルドされている（導入手順の「2. iOS」）。
+- `feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0、compileSdk は 37 以上を推奨する（導入手順の「3. Android」）。
+- 本パッケージは iOS の UserDefaults 利用について `PrivacyInfo.xcprivacy`（CA92.1）を同梱する。
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
 - 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512 / URL 形の screen 2048）。サーバーは id・path 超過で target ごと捨てる。SDK は 128 文字を超える id を切り詰めずに省き、残りの項目を送る（path も無ければ target を送らない）。path の超過は target ごと送らない。URL 形（`http://`・`https://`・`/` 始まり）の screen は、サーバーがマスクしてから 512 に切るため SDK では切らず、2048 を超えるときだけ省く。それ以外の screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。

@@ -44,6 +44,12 @@ final class FeedpulsePicker: NSObject {
   private static let pendingKeyIdDefaultsKey = "dev.feedpulse.appattest.pendingKeyId"
   private static let storePrefix = "dev.feedpulse.store."
 
+  /// `DCError.invalidKey`（この端末に無い・無効な鍵）だけが、鍵を捨てて作り直す対象（feedpulse-ios の `AppAttestProvider` と同じ）。
+  private static func isInvalidAppAttestKey(_ error: Error?) -> Bool {
+    let e = error as NSError?
+    return e?.domain == "com.apple.devicecheck.error" && e?.code == 3
+  }
+
   @objc func environment(_ resolve: @escaping RCTPromiseResolveBlock,
                          rejecter reject: @escaping RCTPromiseRejectBlock) {
     let v = ProcessInfo.processInfo.operatingSystemVersion
@@ -78,7 +84,7 @@ final class FeedpulsePicker: NSObject {
     }
     let hash = Data(SHA256.hash(data: Data(challenge.utf8)))
     if let keyId = UserDefaults.standard.string(forKey: Self.keyIdDefaultsKey) {
-      service.generateAssertion(keyId, clientDataHash: hash) { assertion, _ in
+      service.generateAssertion(keyId, clientDataHash: hash) { assertion, error in
         if let assertion = assertion {
           resolve([
             "type": "app_attest_assertion",
@@ -87,9 +93,13 @@ final class FeedpulsePicker: NSObject {
           ])
           return
         }
-        // 保存した鍵が使えない（復元・端末移行など）。捨てて新しい鍵で attestation に進む。
-        UserDefaults.standard.removeObject(forKey: Self.keyIdDefaultsKey)
-        self.attestNewKey(service: service, hash: hash, resolve: resolve, reject: reject)
+        if Self.isInvalidAppAttestKey(error) {
+          // 保存した鍵が端末側で無効（復元・端末移行など）。捨てて新しい鍵で attestation に進む。
+          UserDefaults.standard.removeObject(forKey: Self.keyIdDefaultsKey)
+          self.attestNewKey(service: service, hash: hash, resolve: resolve, reject: reject)
+          return
+        }
+        reject("app_attest_failed", error?.localizedDescription ?? "generateAssertion failed", error as NSError?)
       }
       return
     }

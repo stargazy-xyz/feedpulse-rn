@@ -11,6 +11,7 @@ Pod::Spec.new do |s|
   s.platforms    = { :ios => "15.0" }
   s.source       = { :git => "https://github.com/stargazy-xyz/feedpulse-rn.git", :tag => "v#{s.version}" }
   s.source_files = "ios/**/*.{h,m,swift}"
+  s.resource_bundles = { "feedpulse_react_native_privacy" => ["ios/PrivacyInfo.xcprivacy"] }
   s.swift_version = "5.0"
   s.dependency "React-Core"
   s.frameworks = "DeviceCheck", "CryptoKit"

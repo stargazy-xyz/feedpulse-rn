@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- iOS: `generateAssertion` の一時的な失敗で保存済みの App Attest 鍵を破棄しない（`DCError.invalidKey` のときだけ再生成）。
+- HTTP 429（`quota_exceeded` を除く）は応答本文の形式に関係なく `rate_limited` として再送する。
+- iOS: UserDefaults 利用の Privacy Manifest（`PrivacyInfo.xcprivacy`、CA92.1）を pod に同梱。
+- ネイティブ SDK の推奨版を iOS `Feedpulse` 0.4.0、Android `feedpulse-picker` 0.5.0 に更新（README / `android/build.gradle`）。
+
 ## 0.4.0
 
 - URL 形（`http(s)://`・`/` 始まり）の `target.screen` を 512 超で省かず、2048 まで切らずに送るように修正（サーバーのマスク後に 512 に切られる）。2048 を超えるときは `screen` だけを省く。ネイティブ SDK が切った `pickTarget` の `screen` オプションは、空白や制御文字を整えた後に切られた場合も含め、切る前の値に戻す。

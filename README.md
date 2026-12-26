@@ -28,7 +28,6 @@ npm install @stargazy/feedpulse-rn
 pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.4.0'
 ```
 
-```bash
 `Feedpulse` 0.4.0 は Swift 6.0 でビルドされている。利用アプリの Pod ビルドが Swift 6 に対応していることを確認する（本パッケージ `feedpulse-react-native` 自体は Swift 5.0）。
 
 ```bash

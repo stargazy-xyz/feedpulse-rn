@@ -415,6 +415,35 @@ describe('config の並行取得', () => {
     expect(client.config?.isStale).toBe(false);
     expect(client.lastError).toBeNull();
   });
+
+  test('後から始めた取得が先に失敗した後、遅れて成功した古い応答で失敗状態を消さない', async () => {
+    const store = new MemoryConfigStore();
+    await setup({ 'GET /v1/config': () => json(200, NEW) }, { store }).client.refreshConfig();
+
+    let releaseOld!: () => void;
+    const { client } = setup(
+      {
+        'GET /v1/config': (_req, n) =>
+          n === 1 ? new Promise((r) => (releaseOld = () => r(json(200, OLD)))) : json(500, {}),
+      },
+      { store },
+    );
+    await client.loadCachedConfig();
+
+    const first = client.refreshConfig();
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await client.refreshConfig();
+    expect(second.isStale).toBe(true);
+    expect(client.lastError).not.toBeNull();
+    const optsBefore = client.config?.forms[0].blocks[2].options;
+
+    releaseOld();
+    await first;
+
+    expect(client.config?.isStale).toBe(true);
+    expect(client.lastError).not.toBeNull();
+    expect(optionsOf(client.config)).toEqual(optsBefore);
+  });
 });
 
 describe('validateFields', () => {

@@ -237,6 +237,7 @@ export class FeedpulseClient {
       if (!(e instanceof FeedpulseError)) throw e;
       // より新しい要求の結果を反映済みなら、古い要求の失敗で状態を書き換えない。
       if (seq < this.appliedConfigSeq && this._config) return this._config;
+      this.appliedConfigSeq = seq;
       this._lastError = e;
       if (this._config) return (this._config = { ...this._config, isStale: true });
       throw e;

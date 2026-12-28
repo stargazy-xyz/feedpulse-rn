@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+## 0.4.1
+
 - iOS: `generateAssertion` の一時的な失敗で保存済みの App Attest 鍵を破棄しない（`DCError.invalidKey` のときだけ再生成）。
 - HTTP 429（`quota_exceeded` を除く）は応答本文の形式に関係なく `rate_limited` として再送する。
 - iOS: UserDefaults 利用の Privacy Manifest（`PrivacyInfo.xcprivacy`、CA92.1）を pod に同梱。
 - ネイティブ SDK の推奨版を iOS `Feedpulse` 0.4.0、Android `feedpulse-picker` 0.5.0 に更新（README / `android/build.gradle`）。
+- 並行する `refreshConfig` で、後から完了した古い成功応答が、新しい要求の失敗状態（`isStale` / `lastError`）を消さないように修正。
 
 ## 0.4.0
 

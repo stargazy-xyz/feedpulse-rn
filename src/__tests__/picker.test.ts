@@ -27,6 +27,24 @@ test('不正な戻り値は invalid_target', async () => {
   await expect(pickTarget()).rejects.toMatchObject({ code: 'invalid_target' });
 });
 
+test('pick 成功後はタイムアウト用タイマーが残らない', async () => {
+  jest.useFakeTimers();
+  pick.mockResolvedValue({ id: 'a' });
+  await pickTarget();
+  expect(jest.getTimerCount()).toBe(0);
+  jest.useRealTimers();
+});
+
+test('pick 成功後に 10 分進めても cancelPick は呼ばれない', async () => {
+  jest.useFakeTimers();
+  pick.mockResolvedValue({ id: 'a' });
+  await pickTarget();
+  cancel.mockClear();
+  await jest.advanceTimersByTimeAsync(PICK_TARGET_MAX_WAIT_MS);
+  expect(cancel).not.toHaveBeenCalled();
+  jest.useRealTimers();
+});
+
 test('ネイティブが未決着のままだとタイムアウト後に picking が解除され再実行できる', async () => {
   jest.useFakeTimers();
   pick.mockReturnValue(new Promise(() => {}));

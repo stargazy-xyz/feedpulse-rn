@@ -21,14 +21,20 @@ let picking = false;
 /** ネイティブが resolve/reject しないときの上限。テストでは fake timer と併用する。 */
 export const PICK_TARGET_MAX_WAIT_MS = 10 * 60 * 1000;
 
-function pickTargetTimeout(ms: number): Promise<never> {
-  return new Promise((_, reject) => {
-    const t = setTimeout(() => {
+function startPickTargetTimeout(ms: number): { promise: Promise<never>; cancel: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const promise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
       getNativePicker()?.cancelPick();
       reject(new FeedpulsePickError('native_error', 'Target pick timed out'));
     }, ms);
-    if (typeof t === 'object' && t !== null && 'unref' in t && typeof t.unref === 'function') t.unref();
   });
+  return {
+    promise,
+    cancel: () => {
+      if (timer !== undefined) clearTimeout(timer);
+    },
+  };
 }
 
 const comparable = (s: string): string => s.replace(/[\s\u0000-\u001f\u007f-\u009f]/g, '');
@@ -47,10 +53,13 @@ export async function pickTarget(options: PickTargetOptions = {}): Promise<Feedp
     throw new FeedpulsePickError('already_picking', 'A target pick is already in progress');
   }
   picking = true;
+  let cancelPickTimeout: (() => void) | undefined;
   try {
+    const timeout = startPickTargetTimeout(PICK_TARGET_MAX_WAIT_MS);
+    cancelPickTimeout = timeout.cancel;
     const raw = await Promise.race([
       native.pickTarget({ screen: options.screen, labelMaxLength: LABEL_PREFERRED_LENGTH }),
-      pickTargetTimeout(PICK_TARGET_MAX_WAIT_MS),
+      timeout.promise,
     ]);
     if (raw == null) return null;
     const target = sanitizeTarget(raw);
@@ -77,6 +86,7 @@ export async function pickTarget(options: PickTargetOptions = {}): Promise<Feedp
     if (code === 'unavailable' || code === 'already_picking') throw new FeedpulsePickError(code, message);
     throw new FeedpulsePickError('native_error', message);
   } finally {
+    cancelPickTimeout?.();
     picking = false;
   }
 }

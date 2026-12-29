@@ -59,8 +59,6 @@ export interface SubmitReceipt {
 export type FieldValue = string | number | string[];
 export type FieldValues = Record<string, FieldValue | null | undefined>;
 
-const FORM_TYPES: readonly FeedpulseForm['type'][] = ['inquiry', 'bug', 'improvement'];
-
 const BLOCK_TYPES: readonly string[] = [
   'short_text',
   'long_text',
@@ -119,7 +117,6 @@ export function parseForm(j: unknown): FeedpulseForm {
     throw new Error('form が不正');
   }
   if (typeof j.version !== 'number' || !Number.isFinite(j.version)) throw new Error('form.version が不正');
-  if (!FORM_TYPES.includes(j.type as FeedpulseForm['type'])) throw new Error(`未知の form type: ${j.type}`);
   return {
     id: j.id,
     slug: j.slug,

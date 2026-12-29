@@ -30,4 +30,10 @@ describe('ネイティブ同梱物', () => {
     expect(readme).toContain(`feedpulse-picker:${picker}`);
     expect(readme).toContain("tag => '0.4.0'");
   });
+
+  test('android/build.gradle の compileSdk が feedpulse-picker 0.5.0 の要求（37.2）を満たす', () => {
+    const gradle = readFileSync(join(ROOT, 'android/build.gradle'), 'utf8');
+    expect(gradle).toMatch(/minorApiLevel\s*=\s*2/);
+    expect(gradle).toMatch(/release\(37\)/);
+  });
 });

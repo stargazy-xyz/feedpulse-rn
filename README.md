@@ -55,7 +55,7 @@ maven {
 }
 ```
 
-`feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 でビルドされているため、利用アプリも Kotlin 2.5.0 を使い、compileSdk は 37 以上を推奨する。React Native 0.88 の既定は Kotlin 2.2.0 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する。
+`feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 でビルドされているため、利用アプリも Kotlin 2.5.0 を使い、compileSdk は **37.2 以上**を推奨する（React Native 0.89 の既定 `compileSdk` 37.0 のままだと `checkDebugAarMetadata` で失敗する）。React Native 0.88 の既定は Kotlin 2.2.0 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する。
 
 ```groovy
 buildscript {
@@ -185,7 +185,7 @@ maven {
 }
 ```
 - `Feedpulse` 0.4.0 は Swift 6.0 でビルドされている（導入手順の「2. iOS」）。
-- `feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0、compileSdk は 37 以上を推奨する（導入手順の「3. Android」）。
+- `feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0、compileSdk は 37.2 以上を推奨する（導入手順の「3. Android」）。
 - 本パッケージは iOS の UserDefaults 利用について `PrivacyInfo.xcprivacy`（CA92.1）を同梱する。
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。

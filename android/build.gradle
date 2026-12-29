@@ -3,9 +3,7 @@ apply plugin: 'kotlin-android'
 
 android {
     namespace "dev.feedpulse.reactnative"
-    compileSdk {
-        version = release(37) { minorApiLevel = 2 }
-    }
+    compileSdkVersion 37
     defaultConfig { minSdkVersion 24; targetSdkVersion 34 }
 }
 

@@ -1,4 +1,5 @@
 import { AppAttestor } from './attestor';
+import { bumpConfigureGeneration } from './configPersist';
 import { FeedpulseClient, RetryPolicy, SubmitOptions } from './client';
 import { FeedpulseError } from './errors';
 import { FeedpulseConfig, SubmitReceipt } from './models';
@@ -55,7 +56,8 @@ export function configure(options: ConfigureOptions): FeedpulseClient {
       message: 'baseUrl は https（開発用の localhost / 127.0.0.1 / 10.0.2.2 のみ http 可）。認証情報は含められない',
     });
   }
-  return (current = new FeedpulseClient({ ...options, publicKey, baseUrl }));
+  const configureGeneration = bumpConfigureGeneration();
+  return (current = new FeedpulseClient({ ...options, publicKey, baseUrl, configureGeneration }));
 }
 
 /** `configure` で作ったクライアント。未設定なら `not_configured` を投げる。 */

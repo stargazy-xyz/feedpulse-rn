@@ -1,6 +1,7 @@
 jest.mock('react-native', () => ({ NativeModules: {}, Platform: { OS: 'ios' } }));
 
 import { FeedpulseClient, FeedpulseClientOptions } from '../client';
+import { __resetConfigPersistForTests } from '../configPersist';
 import { Feedpulse, configure, getClient } from '../feedpulse';
 import { MemoryConfigStore } from '../store';
 import { FetchTransport } from '../transport';
@@ -9,6 +10,10 @@ import { parseForm } from '../models';
 import { CONFIG_BODY, FakeAttestor, FakeServer, FORM_ID, fx, json, NOW_MS, res } from './helpers';
 
 const ENV = { platform: 'ios' as const, appId: 'com.example.app', os: 'iOS 18.1', timezone: 'Asia/Tokyo' };
+
+beforeEach(() => {
+  __resetConfigPersistForTests();
+});
 
 function setup(handlers: ConstructorParameters<typeof FakeServer>[0] = {}, opts: { store?: MemoryConfigStore; now?: () => number; attest?: () => any; env?: typeof ENV & { appVersion?: string; appBuild?: string }; client?: Partial<FeedpulseClientOptions> } = {}) {
   const server = new FakeServer({
@@ -416,6 +421,31 @@ describe('config の並行取得', () => {
     expect(client.lastError).toBeNull();
   });
 
+  test('別インスタンスが先に新しい config を保存した後、遅れた古いインスタンスの保存で巻き戻らない', async () => {
+    const store = new MemoryConfigStore();
+    let releaseOld!: () => void;
+    let writes = 0;
+    const server = new FakeServer({
+      'POST /v1/native/challenge': () => res(fx('challenge-ok').response),
+      'POST /v1/native/session': () => res(fx('session-ok-app-attest-assertion').response),
+      'GET /v1/config': () =>
+        ++writes === 1 ? new Promise((r) => (releaseOld = () => r(json(200, OLD)))) : json(200, NEW),
+      'POST /v1/submit': () => res(fx('submit-ok').response),
+    });
+    const attestor = new FakeAttestor(ENV, () => ({ type: 'app_attest_assertion', keyId: 'a2V5SWQ=', assertion: 'YXNzZXJ0aW9u' }));
+    const base = { publicKey: 'pk_example', baseUrl: 'https://ingest.example.test/', transport: server, attestor, store };
+    const oldClient = new FeedpulseClient({ ...base, now: () => NOW_MS });
+    const first = oldClient.refreshConfig();
+    await new Promise((r) => setTimeout(r, 0));
+    const newClient = new FeedpulseClient({ ...base, now: () => NOW_MS + 1 });
+    await newClient.refreshConfig();
+    releaseOld();
+    await first;
+    const cached = await new FeedpulseClient({ ...base, now: () => NOW_MS + 2 }).loadCachedConfig();
+    expect(optionsOf(cached)).toEqual([{ value: 'high', label: '高' }]);
+    expect(cached?.isStale).toBe(true);
+  });
+
   test('後から始めた取得が先に失敗した後、遅れて成功した古い応答で失敗状態を消さない', async () => {
     const store = new MemoryConfigStore();
     await setup({ 'GET /v1/config': () => json(200, NEW) }, { store }).client.refreshConfig();
@@ -444,6 +474,19 @@ describe('config の並行取得', () => {
     expect(client.lastError).not.toBeNull();
     expect(optionsOf(client.config)).toEqual(optsBefore);
   });
+});
+
+test('未知の form type は parseForm が拒否する', () => {
+  expect(() =>
+    parseForm({
+      id: 'f',
+      slug: 's',
+      name: 'n',
+      type: 'unknown',
+      version: 1,
+      definition: { blocks: [{ id: 't', type: 'short_text', label: 't', required: true }] },
+    }),
+  ).toThrow(/form type/);
 });
 
 describe('validateFields', () => {
@@ -479,6 +522,41 @@ describe('validateFields', () => {
     expect(validateFields(form, { t: 'a', f: [u1, u1] })).toEqual({ f: 'invalid_upload' });
     expect(validateFields(form, { t: 'a', f: [u1, u2, u3] })).toEqual({ f: 'too_many_files' });
     expect(validateFields(form, { t: 'a', f: [u1, u2] })).toEqual({});
+  });
+});
+
+describe('configure と共有ストア', () => {
+  test('configure 差し替え後も旧クライアントの遅延 refresh が共有ストアを巻き戻さない', async () => {
+    const store = new MemoryConfigStore();
+    let releaseOld!: () => void;
+    const body = JSON.parse(JSON.stringify(CONFIG_BODY));
+    body.forms[0].definition.blocks[2].options = [{ value: 'low', label: '低' }];
+    const OLD = body;
+    const NEW = JSON.parse(JSON.stringify(CONFIG_BODY));
+    NEW.forms[0].definition.blocks[2].options = [{ value: 'high', label: '高' }];
+    let gets = 0;
+    const server = new FakeServer({
+      'POST /v1/native/challenge': () => res(fx('challenge-ok').response),
+      'POST /v1/native/session': () => res(fx('session-ok-app-attest-assertion').response),
+      'GET /v1/config': () =>
+        ++gets === 1 ? new Promise((r) => (releaseOld = () => r(json(200, OLD)))) : json(200, NEW),
+    });
+    const common = {
+      publicKey: 'pk_example',
+      baseUrl: 'https://ingest.example.test/',
+      transport: server,
+      store,
+      attestor: new FakeAttestor(ENV, () => ({ type: 'app_attest_assertion', keyId: 'a2V5SWQ=', assertion: 'YXNzZXJ0aW9u' })),
+    };
+    const old = configure({ ...common });
+    const slow = old.refreshConfig();
+    await new Promise((r) => setTimeout(r, 0));
+    const neu = configure({ ...common });
+    await neu.refreshConfig();
+    releaseOld();
+    await slow;
+    const cached = await getClient().loadCachedConfig();
+    expect(cached?.forms[0].blocks[2].options).toEqual([{ value: 'high', label: '高' }]);
   });
 });
 

@@ -22,8 +22,11 @@ export class MemoryConfigStore implements ConfigStore {
  * 依存を増やさないためこのパッケージ自身のネイティブモジュールを使う。
  * ネイティブが無い・失敗したときはプロセス内のメモリに退避する（キャッシュなので無くても動く）。
  */
+/** ネイティブ保存失敗時のプロセス内退避。インスタンスをまたいで共有する。 */
+const sharedNativeFallback = new MemoryConfigStore();
+
 export class NativeConfigStore implements ConfigStore {
-  private readonly fallback = new MemoryConfigStore();
+  private readonly fallback = sharedNativeFallback;
 
   async read(key: string): Promise<string | null> {
     const n = getNativePicker();

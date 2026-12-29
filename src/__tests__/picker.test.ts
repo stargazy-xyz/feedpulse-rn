@@ -6,7 +6,7 @@ jest.mock('react-native', () => ({
   NativeModules: { FeedpulsePicker: { pickTarget: (...a: unknown[]) => pick(...a), cancelPick: () => cancel() } },
 }));
 
-import { pickTarget, cancelPickTarget, FeedpulsePickError } from '../picker';
+import { pickTarget, cancelPickTarget, FeedpulsePickError, PICK_TARGET_MAX_WAIT_MS } from '../picker';
 import { sanitizeTarget } from '../target';
 
 beforeEach(() => { pick.mockReset(); cancel.mockReset(); os = 'ios'; });
@@ -25,6 +25,37 @@ test('キャンセルは null（reject しない）', async () => {
 test('不正な戻り値は invalid_target', async () => {
   pick.mockResolvedValue({ label: 'only label', rect: { x: 0, y: 0, w: 1, h: 1 } });
   await expect(pickTarget()).rejects.toMatchObject({ code: 'invalid_target' });
+});
+
+test('pick 成功後はタイムアウト用タイマーが残らない', async () => {
+  jest.useFakeTimers();
+  pick.mockResolvedValue({ id: 'a' });
+  await pickTarget();
+  expect(jest.getTimerCount()).toBe(0);
+  jest.useRealTimers();
+});
+
+test('pick 成功後に 10 分進めても cancelPick は呼ばれない', async () => {
+  jest.useFakeTimers();
+  pick.mockResolvedValue({ id: 'a' });
+  await pickTarget();
+  cancel.mockClear();
+  await jest.advanceTimersByTimeAsync(PICK_TARGET_MAX_WAIT_MS);
+  expect(cancel).not.toHaveBeenCalled();
+  jest.useRealTimers();
+});
+
+test('ネイティブが未決着のままだとタイムアウト後に picking が解除され再実行できる', async () => {
+  jest.useFakeTimers();
+  pick.mockReturnValue(new Promise(() => {}));
+  const first = pickTarget();
+  const second = jest.advanceTimersByTimeAsync(PICK_TARGET_MAX_WAIT_MS);
+  await expect(first).rejects.toMatchObject({ code: 'native_error', message: 'Target pick timed out' });
+  await second;
+  expect(cancel).toHaveBeenCalled();
+  pick.mockResolvedValue(null);
+  await expect(pickTarget()).resolves.toBeNull();
+  jest.useRealTimers();
 });
 
 test('二重起動は already_picking、完了後は再実行できる', async () => {

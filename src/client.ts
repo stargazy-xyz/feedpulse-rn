@@ -1,6 +1,12 @@
 import { AppAttestor, AppEnvironment, NativeAppAttestor } from './attestor';
 import { contractErrorCode, FeedpulseError, FeedpulseErrorCode, fieldErrorCode, FieldErrorCode } from './errors';
 import { FeedpulseConfig, FeedpulseForm, FieldValues, formToJson, parseForm, SubmitReceipt } from './models';
+import {
+  bumpConfigPersistFloor,
+  getConfigureGeneration,
+  isSupersededConfigureGeneration,
+  mayPersistConfig,
+} from './configPersist';
 import { ConfigStore, NativeConfigStore } from './store';
 import { FeedpulseTarget, sanitizeTarget } from './target';
 import { FeedpulseResponse, FeedpulseTransport, FetchTransport } from './transport';
@@ -23,6 +29,8 @@ export interface FeedpulseClientOptions {
   attestor?: AppAttestor;
   transport?: FeedpulseTransport;
   store?: ConfigStore;
+  /** `configure` 呼び出しの世代。差し替え済みクライアントの保存抑止に使う。 */
+  configureGeneration?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   newIdempotencyKey?: () => string;
@@ -132,6 +140,7 @@ export class FeedpulseClient {
   private appliedConfigSeq = 0;
   /** config 保存の直列化用。保存の完了順が開始順と入れ替わらないようにする。 */
   private configWrite: Promise<void> = Promise.resolve();
+  private readonly configureGeneration: number;
 
   constructor(o: FeedpulseClientOptions) {
     this.publicKey = o.publicKey;
@@ -148,6 +157,7 @@ export class FeedpulseClient {
     this.appVersion = o.appVersion;
     this.appBuild = o.appBuild;
     this.appEnvironment = o.environment;
+    this.configureGeneration = o.configureGeneration ?? getConfigureGeneration();
   }
 
   private get cacheKey(): string {
@@ -191,7 +201,9 @@ export class FeedpulseClient {
       try {
         const o: unknown = JSON.parse(text);
         if (!isRecord(o) || !Array.isArray(o.forms) || typeof o.fetchedAt !== 'number') return;
-        this._config ??= { forms: o.forms.map(parseForm), fetchedAt: o.fetchedAt, isStale: true };
+        const cached = { forms: o.forms.map(parseForm), fetchedAt: o.fetchedAt, isStale: true };
+        bumpConfigPersistFloor(this.cacheKey, cached.fetchedAt);
+        this._config ??= cached;
       } catch {
         // 壊れた保存値はキャッシュ無し扱い。
       }
@@ -220,11 +232,17 @@ export class FeedpulseClient {
       if (seq < this.appliedConfigSeq && this._config) return this._config;
       this.appliedConfigSeq = seq;
       this._config = fresh;
+      if (!isSupersededConfigureGeneration(this.configureGeneration)) {
+        bumpConfigPersistFloor(this.cacheKey, fresh.fetchedAt);
+      }
       this._lastError = null;
       const serialized = JSON.stringify({ fetchedAt: fresh.fetchedAt, forms: forms.map(formToJson) });
+      const persistAt = fresh.fetchedAt;
       this.configWrite = this.configWrite.then(async () => {
         // 順番待ちの間に新しい結果が反映されたら、古い値は保存しない。
         if (seq < this.appliedConfigSeq) return;
+        if (isSupersededConfigureGeneration(this.configureGeneration)) return;
+        if (!mayPersistConfig(this.cacheKey, persistAt)) return;
         try {
           await this.store.write(this.cacheKey, serialized);
         } catch {

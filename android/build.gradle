@@ -1,10 +1,52 @@
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
 
+// compileSdk 37.2 の DSL は AGP 9.4.0 以上が必要。未満だと構成時に Value is null で壊れる。
+def feedpulseAgpVersion = null
+try {
+    feedpulseAgpVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION
+} catch (Throwable ignored) {
+    feedpulseAgpVersion = null
+}
+
+def feedpulseAgpAtLeast = { String current, String minimum ->
+    if (current == null) return false
+    def parse = { String v ->
+        def m = (v =~ /^(\d+)\.(\d+)(?:\.(\d+))?/)
+        if (!m.find()) return null
+        return [m.group(1) as int, m.group(2) as int, (m.group(3) ?: '0') as int]
+    }
+    def c = parse(current)
+    def r = parse(minimum)
+    if (c == null || r == null) return false
+    for (int i = 0; i < 3; i++) {
+        if (c[i] != r[i]) return c[i] > r[i]
+    }
+    return true
+}
+
+def feedpulseAgpOk = feedpulseAgpAtLeast(feedpulseAgpVersion as String, '9.4.0')
+
 android {
     namespace "dev.feedpulse.reactnative"
-    compileSdkVersion 37
+    if (feedpulseAgpOk) {
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 2
+            }
+        }
+    } else {
+        // 37.2 の DSL を評価すると AGP 9.4 未満では Value is null になる。compileSdk 未指定の二次エラーも避ける。
+        compileSdkVersion 37
+    }
     defaultConfig { minSdkVersion 24; targetSdkVersion 34 }
+}
+
+if (!feedpulseAgpOk) {
+    throw new GradleException(
+        "feedpulse-rn は AGP 9.4.0 以上が必要です（現在の AGP: ${feedpulseAgpVersion ?: '不明'}）。" +
+        " compileSdk 37.2 を使うため、Android Gradle Plugin を 9.4.0 以上、Gradle を 9.6.0 以上にしてください。"
+    )
 }
 
 dependencies {

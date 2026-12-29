@@ -1,11 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **破壊的変更（Android）**: 利用アプリは AGP 9.4.0 以上、Gradle 9.6.0 以上、Kotlin 2.5.0、compileSdk 37.2 が必要。本ライブラリの `compileSdk` も 37.2 に上げた。AGP 9.4.0 未満では構成時に「feedpulse-rn は AGP 9.4.0 以上が必要」で失敗する。RN 0.88 / 0.89 のテンプレート既定のままでは入らない。
-
-## 0.4.1
-
+- `pickTarget` が 10 分以内に決着しないときは `native_error` で失敗させ、選択中のロックを解除する。
+- `configure` を差し替えた後に、古いクライアントが共有ストアの新しい config を巻き戻さないように修正。
 - iOS: `generateAssertion` の一時的な失敗で保存済みの App Attest 鍵を破棄しない（`DCError.invalidKey` のときだけ再生成）。
 - HTTP 429（`quota_exceeded` を除く）は応答本文の形式に関係なく `rate_limited` として再送する。
 - iOS: UserDefaults 利用の Privacy Manifest（`PrivacyInfo.xcprivacy`、CA92.1）を pod に同梱。

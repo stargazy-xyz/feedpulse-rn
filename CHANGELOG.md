@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **破壊的変更（Android）**: 利用アプリは AGP 9.4.0 以上、Gradle 9.6.0 以上、Kotlin 2.5.0、compileSdk 37.2 が必要。本ライブラリの `compileSdk` も 37.2 に上げた。AGP 9.4.0 未満では構成時に「feedpulse-rn は AGP 9.4.0 以上が必要」で失敗する。RN 0.88 / 0.89 のテンプレート既定のままでは入らない。
+
 ## 0.4.1
 
 - iOS: `generateAssertion` の一時的な失敗で保存済みの App Attest 鍵を破棄しない（`DCError.invalidKey` のときだけ再生成）。

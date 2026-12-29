@@ -11,7 +11,7 @@ Feedpulse React Native SDK。ヘッドレス（UI・スクリーンショット�
 
 > **利用には Feedpulse への登録が必要。** SDK を使う前に <https://feedpulse.stargazy.xyz/> でアカウントを登録し、プロジェクトを作成して公開鍵（`pk_`）を発行する。さらに、プロジェクトに**アプリを登録**する（iOS: bundle ID と Apple Team ID、Android: package name と署名証明書の SHA-256）。未登録のアプリは `app_not_registered` になる。
 
-要件: React Native（`react` / `react-native` は peerDependencies）、iOS 15.0 以上、Android minSdk 24 以上。ネイティブモジュールを含むので Expo Go では動かない（Expo は development build / prebuild が必要）。
+要件: React Native（`react` / `react-native` は peerDependencies）、iOS 15.0 以上、Android minSdk 24 以上。Android の必須要件は「3. Android」を参照。ネイティブモジュールを含むので Expo Go では動かない（Expo は development build / prebuild が必要）。
 
 ### 1. JS パッケージを入れる
 
@@ -36,6 +36,27 @@ cd ios && pod install
 
 ### 3. Android
 
+#### 必須要件
+
+Android で本パッケージを入れるには、利用アプリ側が次を満たす必要がある。
+
+- Android Gradle Plugin **9.4.0 以上**
+- Gradle **9.6.0 以上**（AGP 9.4.0 の最低要件）
+- Kotlin **2.5.0**
+- 利用アプリと本ライブラリ（`:stargazy_feedpulse-rn`）の両方を **compileSdk 37.2** でコンパイルする
+
+compileSdk 37.2 の書き方（Groovy。公式の expanded `compileSdk` ブロック）:
+
+```groovy
+compileSdk {
+    version = release(37) {
+        minorApiLevel = 2
+    }
+}
+```
+
+React Native **0.88** / **0.89** のテンプレート既定（AGP 9.2.1、Gradle 9.4.1、compileSdk 37.0、Kotlin 2.2.0 / 2.3.21）のままでは入らない。AGP 9.4.0 未満で組み込むと、本ライブラリの `android/build.gradle` が構成時に `feedpulse-rn は AGP 9.4.0 以上が必要です` で失敗する。
+
 ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.5.0`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
 
 ```properties
@@ -43,19 +64,25 @@ gpr.user=<GitHub のユーザー名>
 gpr.key=<read:packages 権限のトークン>
 ```
 
-`android/build.gradle` の `allprojects.repositories` に追加する。
+React Native 0.88 / 0.89 のテンプレートには `allprojects` ブロックが無い。`android/build.gradle` の `buildscript.repositories` に加え、**依存解決用**にファイル末尾へ `subprojects` で GitHub Packages を足す（`buildscript` だけでは `:stargazy_feedpulse-rn` が `feedpulse-picker` を解決できない）。
 
 ```groovy
-maven {
-    url = uri("https://maven.pkg.github.com/stargazy-xyz/feedpulse-android")
-    credentials {
-        username = project.findProperty("gpr.user")
-        password = project.findProperty("gpr.key")
+subprojects { project ->
+    project.repositories {
+        maven {
+            url = uri("https://maven.pkg.github.com/stargazy-xyz/feedpulse-android")
+            credentials {
+                username = project.findProperty("gpr.user")
+                password = project.findProperty("gpr.key")
+            }
+        }
     }
 }
 ```
 
-`feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 でビルドされているため、利用アプリも Kotlin 2.5.0 を使い、compileSdk は 37 以上を推奨する。React Native 0.88 の既定は Kotlin 2.2.0 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する。
+#### Kotlin 2.5.0
+
+`feedpulse-picker` 0.5.0 は Kotlin 2.5.0 でビルドされている。React Native 0.88 の既定は Kotlin 2.2.0、0.89 は 2.3.21 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する（テンプレートの他の行は残す）。
 
 ```groovy
 buildscript {
@@ -68,7 +95,54 @@ buildscript {
 }
 ```
 
-テンプレートの `ext` と `dependencies` にある他の項目は残し、`kotlinVersion` と `kotlin-gradle-plugin` の行だけを書き換える。
+#### compileSdk 37.2 と Android Gradle Plugin
+
+`feedpulse-picker` 0.5.0 の AAR メタデータは、**利用アプリ**と **`:stargazy_feedpulse-rn`** の両方が Android API **37.2 以上**でコンパイルすることを `checkDebugAarMetadata` で要求する。アプリだけ、またはライブラリだけを 37.2 にしてもビルドは通らない。本ライブラリの `android/build.gradle` は compileSdk 37.2 を指定済みなので、利用アプリ側を合わせる。
+
+React Native **0.88.2** / **0.89.1** の新規テンプレートの既定は次のとおり。Kotlin を 2.5.0 に上げただけ、または AGP を上げずに compileSdk だけ変えようとしても、既定のままでは入らない。
+
+| 項目 | RN 0.88.2 既定 | RN 0.89.1 既定 |
+|------|----------------|----------------|
+| Android Gradle Plugin | 9.2.1 | 9.2.1 |
+| Gradle Wrapper | 9.4.1 | 9.4.1 |
+| `compileSdk`（アプリ） | 37 → プラットフォーム **37.0** | 同上 |
+| Kotlin | 2.2.0 | 2.3.21 |
+
+API 37.2 を指定する expanded `compileSdk` ブロックは、公式の対応表では **AGP 9.4.0 以上**が必要（AGP 9.4.0 は **Gradle 9.6.0 以上**）。
+
+利用アプリで次を設定する。
+
+1. **`android/gradle/wrapper/gradle-wrapper.properties`** — `distributionUrl` を Gradle **9.6.0** 以上へ（AGP 9.4.0 用）。
+
+```properties
+distributionUrl=https\://services.gradle.org/distributions/gradle-9.6.0-bin.zip
+```
+
+2. **`android/build.gradle`（プロジェクト直下）** — `buildscript.dependencies` の Android Gradle Plugin を **9.4.0** 以上にし、Kotlin は上記のとおり **2.5.0**。
+
+```groovy
+    dependencies {
+        classpath("com.android.tools.build:gradle:9.4.0")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
+    }
+```
+
+3. **`android/app/build.gradle`** — `android { ... }` 内の `compileSdk rootProject.ext.compileSdkVersion` を次に置き換える。
+
+```groovy
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+```
+
+4. **（任意）`android/gradle.properties`** — AGP が compileSdk 37.2 について警告を出す場合。
+
+```properties
+android.suppressUnsupportedCompileSdk=37.2
+```
+
+`targetSdk` / `minSdk` はテンプレートのままでよい。変更後は `cd android && ./gradlew assembleDebug` でビルドする。
 
 ### 4. ビルドし直す
 
@@ -173,7 +247,7 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 ```ruby
 pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.4.0'
 ```
-- Android: `com.feedpulse:feedpulse-picker:0.5.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
+- Android: `com.feedpulse:feedpulse-picker:0.5.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` に `subprojects` で Maven リポジトリを追加する（導入手順の「3. Android」。`read:packages` 権限のトークンが要る）。
 
 ```groovy
 maven {
@@ -185,7 +259,7 @@ maven {
 }
 ```
 - `Feedpulse` 0.4.0 は Swift 6.0 でビルドされている（導入手順の「2. iOS」）。
-- `feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0、compileSdk は 37 以上を推奨する（導入手順の「3. Android」）。
+- `feedpulse-picker` 0.5.0 は Kotlin 2.5.0 / compileSdk 37.2 / AGP 9.5.3 でビルドされている。利用アプリは Kotlin **2.5.0**、アプリと本ライブラリの **compileSdk 37.2**（**AGP 9.4.0 以上**・**Gradle 9.6.0 以上**）が必要（RN 0.88 / 0.89 既定のままでは入らない。導入手順の「3. Android」）。
 - 本パッケージは iOS の UserDefaults 利用について `PrivacyInfo.xcprivacy`（CA92.1）を同梱する。
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
@@ -193,6 +267,6 @@ maven {
 
 ## 検証範囲
 
-契約 fixture を使った単体テスト（HTTP とアプリ証明を差し替え）、`oxlint`、`tsc`、`npm pack --dry-run` はリリース前にローカルで確認している（検証用CIは置かない）。ネイティブコード（Swift / Kotlin）は、React Native 0.88.2 のアプリで Android の debug ビルド（Kotlin 2.5.0）と iOS シミュレーター向け Debug ビルドが通ることを確認している。**実行時の動作、release ビルド、実機の App Attest / Play Integrity は未検証**（実機・実サーバーでの疎通は手作業で確認が必要）。
+契約 fixture を使った単体テスト（HTTP とアプリ証明を差し替え）、`oxlint`、`tsc`、`npm pack --dry-run` はリリース前にローカルで確認している（検証用CIは置かない）。Android は、React Native 0.88.2 と 0.89.1 の一時アプリに README の手順（AGP 9.4.0、Gradle 9.6.0、Kotlin 2.5.0、アプリの compileSdk 37.2）を入れ、`feedpulse-picker` 0.5.0 を Maven Local から解決して `assembleDebug` と `assembleRelease` が通り、生成された APK の dex に `FeedpulsePickerModule` が含まれることを確認している。RN 0.89.1 のテンプレート既定（AGP 9.2.1）では、構成時に `feedpulse-rn は AGP 9.4.0 以上が必要です` で失敗する。iOS はシミュレーター向け Debug ビルドが通ることを確認している。**実行時の動作、実機の App Attest / Play Integrity は未検証**（実機・実サーバーでの疎通は手作業で確認が必要）。
 
 テストは web の契約 fixture（`src/__tests__/fixtures/contract.json`。正本は feedpulse-web の `packages/shared/src/native/fixtures/`）を読み、HTTP とアプリ証明を差し替えて検証する。
